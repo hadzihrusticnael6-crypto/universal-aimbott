@@ -1,0 +1,239 @@
+local player = game.Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local runService = game:GetService("RunService")
+local userInputService = game:GetService("UserInputService")
+
+--------------------------------------------------
+-- BYPASS SYSTEM (LOGIN)
+--------------------------------------------------
+local bypassCode = "12346"
+local loginGui = Instance.new("ScreenGui", player.PlayerGui)
+loginGui.Name = "BypassSystem"
+loginGui.ResetOnSpawn = false 
+
+local loginMain = Instance.new("Frame", loginGui)
+loginMain.Size = UDim2.new(0, 250, 0, 120)
+loginMain.Position = UDim2.new(0.5, -125, 0.5, -60)
+loginMain.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+Instance.new("UICorner", loginMain)
+local lStroke = Instance.new("UIStroke", loginMain)
+lStroke.Color = Color3.fromRGB(110, 37, 194)
+
+local codeBox = Instance.new("TextBox", loginMain)
+codeBox.Size = UDim2.new(0.8, 0, 0, 30)
+codeBox.Position = UDim2.new(0.1, 0, 0.2, 0)
+codeBox.PlaceholderText = "Code eingeben..."
+codeBox.Text = ""
+codeBox.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+codeBox.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", codeBox)
+
+local unlockBtn = Instance.new("TextButton", loginMain)
+unlockBtn.Size = UDim2.new(0.8, 0, 0, 30)
+unlockBtn.Position = UDim2.new(0.1, 0, 0.6, 0)
+unlockBtn.Text = "UNLOCK"
+unlockBtn.BackgroundColor3 = Color3.fromRGB(110, 37, 194)
+unlockBtn.TextColor3 = Color3.new(1,1,1)
+unlockBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", unlockBtn)
+
+--------------------------------------------------
+-- AIRHUB REDESIGN (FIXED FOV & PERSISTENT)
+--------------------------------------------------
+local function startOriginalScript()
+    loginGui:Destroy()
+
+    local settings = {
+        aimbot = false,
+        vision = false,
+        fovRadius = 150,
+        fovVisible = true, -- Steuert, ob der Kreis grundsätzlich an ist
+        smoothness = 0.15,
+        jumpPower = 50 
+    }
+
+    local isRightMouseDown = false 
+
+    -- FOV KREIS (Drawing API)
+    local fovCircle = Drawing.new("Circle")
+    fovCircle.Thickness = 1
+    fovCircle.NumSides = 100
+    fovCircle.Radius = settings.fovRadius
+    fovCircle.Filled = false
+    fovCircle.Visible = settings.fovVisible
+    fovCircle.Color = Color3.fromRGB(160, 100, 255)
+    fovCircle.Transparency = 0.7
+
+    local gui = Instance.new("ScreenGui", player.PlayerGui)
+    gui.Name = "AirHub_Final_Fixed"
+    gui.ResetOnSpawn = false 
+    
+    local main = Instance.new("Frame", gui)
+    main.Size = UDim2.new(0, 450, 0, 420)
+    main.Position = UDim2.new(0.5, -225, 0.5, -210)
+    main.BackgroundColor3 = Color3.fromRGB(15, 5, 26) 
+    main.BorderSizePixel = 0
+    Instance.new("UIStroke", main).Color = Color3.fromRGB(80, 30, 150)
+
+    local title = Instance.new("TextLabel", main)
+    title.Size = UDim2.new(1, -10, 0, 35)
+    title.Position = UDim2.new(0, 10, 0, 0)
+    title.Text = "AirHub V1.0 | Aimbot Wall Hack Visuals"
+    title.TextColor3 = Color3.fromRGB(160, 100, 255)
+    title.Font = Enum.Font.Code; title.TextSize = 14; title.TextXAlignment = Enum.TextXAlignment.Left; title.BackgroundTransparency = 1
+
+    local function createSection(name, pos, size)
+        local box = Instance.new("Frame", main)
+        box.Position = pos; box.Size = size
+        box.BackgroundColor3 = Color3.fromRGB(20, 10, 35); box.BorderSizePixel = 0
+        Instance.new("UIStroke", box).Color = Color3.fromRGB(60, 25, 100)
+        local label = Instance.new("TextLabel", box)
+        label.Size = UDim2.new(0, 80, 0, 15); label.Position = UDim2.new(0, 10, 0, -8)
+        label.BackgroundColor3 = Color3.fromRGB(15, 5, 26); label.Text = " " .. name .. " "; label.TextColor3 = Color3.fromRGB(180, 180, 180); label.Font = Enum.Font.Code; label.TextSize = 12
+        local layout = Instance.new("UIListLayout", box)
+        layout.Padding = UDim.new(0, 10); layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        Instance.new("UIPadding", box).PaddingTop = UDim.new(0, 15)
+        return box
+    end
+
+    local valSection = createSection("Values & Jump", UDim2.new(0, 15, 0, 50), UDim2.new(0, 200, 0, 160))
+    local checkSection = createSection("Visuals", UDim2.new(0, 15, 0, 230), UDim2.new(0, 200, 0, 80))
+    local fovSection = createSection("Field Of View", UDim2.new(0, 230, 0, 50), UDim2.new(0, 200, 0, 140))
+
+    local function createToggle(parent, text, default, callback)
+        local btn = Instance.new("TextButton", parent)
+        btn.Size = UDim2.new(1, -10, 0, 20); btn.BackgroundTransparency = 1; btn.Text = ""
+        local box = Instance.new("Frame", btn)
+        box.Size = UDim2.new(0, 12, 0, 12); box.Position = UDim2.new(0, 8, 0, 4)
+        box.BackgroundColor3 = default and Color3.fromRGB(110, 37, 194) or Color3.fromRGB(40, 20, 60)
+        local label = Instance.new("TextLabel", btn)
+        label.Position = UDim2.new(0, 30, 0, 0); label.Size = UDim2.new(1, -35, 1, 0)
+        label.Text = text; label.TextColor3 = Color3.fromRGB(200, 200, 200); label.Font = Enum.Font.Code; label.TextSize = 12; label.TextXAlignment = Enum.TextXAlignment.Left; label.BackgroundTransparency = 1
+        local active = default
+        btn.MouseButton1Click:Connect(function()
+            active = not active
+            box.BackgroundColor3 = active and Color3.fromRGB(110, 37, 194) or Color3.fromRGB(40, 20, 60)
+            callback(active)
+        end)
+    end
+
+    local function createSlider(parent, text, min, max, default, callback)
+        local container = Instance.new("Frame", parent)
+        container.Size = UDim2.new(0.9, 0, 0, 40); container.BackgroundTransparency = 1
+        local label = Instance.new("TextLabel", container)
+        label.Size = UDim2.new(1, 0, 0, 15); label.Text = text .. ": " .. default; label.TextColor3 = Color3.fromRGB(200, 200, 200); label.Font = Enum.Font.Code; label.TextSize = 11; label.BackgroundTransparency = 1
+        local bar = Instance.new("Frame", container); bar.Size = UDim2.new(1, 0, 0, 6); bar.Position = UDim2.new(0, 0, 0, 22); bar.BackgroundColor3 = Color3.fromRGB(40, 20, 60); Instance.new("UICorner", bar)
+        local fill = Instance.new("Frame", bar); fill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0); fill.BackgroundColor3 = Color3.fromRGB(110, 37, 194); Instance.new("UICorner", fill)
+        local function update(input)
+            local pos = math.clamp((input.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+            fill.Size = UDim2.new(pos, 0, 1, 0); local value = math.floor(min + (max - min) * pos)
+            label.Text = text .. ": " .. value; callback(value)
+        end
+        local dragging = false
+        bar.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = true; update(input) end end)
+        userInputService.InputChanged:Connect(function(input) if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then update(input) end end)
+        userInputService.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end end)
+    end
+
+    createToggle(valSection, "Aimbot Enabled", false, function(v) settings.aimbot = v end)
+    createSlider(valSection, "Jump Power", 50, 500, 50, function(v)
+        settings.jumpPower = v
+        if player.Character and player.Character:FindFirstChild("Humanoid") then 
+            player.Character.Humanoid.UseJumpPower = true
+            player.Character.Humanoid.JumpPower = v 
+        end
+    end)
+
+    createToggle(checkSection, "ESP / Vision", false, function(v) settings.vision = v end)
+    
+    -- HIER IST DER TOGGLE FÜR DEN KREIS
+    createToggle(fovSection, "Show FOV Circle", true, function(v) 
+        settings.fovVisible = v
+        fovCircle.Visible = v 
+    end)
+    createSlider(fovSection, "FOV Radius", 1, 400, 150, function(v) 
+        settings.fovRadius = v
+        fovCircle.Radius = v 
+    end)
+
+    --------------------------------------------------
+    -- LOGIK
+    --------------------------------------------------
+    player.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid.UseJumpPower = true
+            player.Character.Humanoid.JumpPower = settings.jumpPower
+        end
+    end)
+
+    local function isVisible(targetPart)
+        local char = player.Character
+        if not char then return false end
+        local params = RaycastParams.new(); params.FilterType = Enum.RaycastFilterType.Exclude; params.FilterDescendantsInstances = {char, targetPart.Parent} 
+        return workspace:Raycast(camera.CFrame.Position, (targetPart.Position - camera.CFrame.Position), params) == nil 
+    end
+
+    local function getClosestPlayer()
+        local closest, shortestDist = nil, settings.fovRadius
+        for _, v in pairs(game.Players:GetPlayers()) do
+            if v ~= player and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+                local part = v.Character.HumanoidRootPart
+                local screenPos, onScreen = camera:WorldToViewportPoint(part.Position)
+                if onScreen then
+                    local dist = (Vector2.new(screenPos.X, screenPos.Y) - Vector2.new(camera.ViewportSize.X/2, camera.ViewportSize.Y/2)).Magnitude
+                    if dist < shortestDist then shortestDist = dist; closest = part end
+                end
+            end
+        end
+        return closest
+    end
+
+    userInputService.InputBegan:Connect(function(input, gpe)
+        if gpe then return end
+        if input.UserInputType == Enum.UserInputType.MouseButton2 then isRightMouseDown = true end
+        if input.KeyCode == Enum.KeyCode.K then 
+            main.Visible = not main.Visible
+            -- FOV KREIS BLEIBT JETZT UNABHÄNGIG VON MAIN.VISIBLE!
+        end
+    end)
+    userInputService.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton2 then isRightMouseDown = false end end)
+
+    runService.RenderStepped:Connect(function()
+        -- Kreis Position und Sichtbarkeit (Sichtbarkeit nur über Settings gesteuert)
+        fovCircle.Position = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+        fovCircle.Visible = settings.fovVisible 
+        
+        if settings.aimbot and isRightMouseDown then
+            local target = getClosestPlayer()
+            if target then camera.CFrame = camera.CFrame:Lerp(CFrame.new(camera.CFrame.Position, target.Position), settings.smoothness) end
+        end
+
+        for _, v in pairs(game.Players:GetPlayers()) do
+            if v ~= player and v.Character then
+                local highlight = v.Character:FindFirstChild("ESP_Highlight")
+                if settings.vision then
+                    if not highlight then
+                        highlight = Instance.new("Highlight", v.Character)
+                        highlight.Name = "ESP_Highlight"
+                        highlight.FillTransparency = 0.5
+                    end
+                    local root = v.Character:FindFirstChild("HumanoidRootPart")
+                    if root then
+                        highlight.FillColor = isVisible(root) and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 0, 0)
+                    end
+                else
+                    if highlight then highlight:Destroy() end
+                end
+            end
+        end
+    end)
+
+    -- Dragging System
+    local dragging, dragStart, startPos
+    title.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = true; dragStart = input.Position; startPos = main.Position end end)
+    userInputService.InputChanged:Connect(function(input) if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then local delta = input.Position - dragStart; main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y) end end)
+    userInputService.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end end)
+end
+
+unlockBtn.MouseButton1Click:Connect(function() if codeBox.Text == bypassCode then startOriginalScript() else codeBox.Text = ""; codeBox.PlaceholderText = "Falscher Code!" end end)
